@@ -21,12 +21,19 @@ try {
     $url = "http://localhost:$port"
     function IsReady {
         try {
-            $page = Invoke-WebRequest -Uri ("http://127.0.0.1:$port") -UseBasicParsing -TimeoutSec 5
-            $vite = Invoke-WebRequest -Uri "http://127.0.0.1:$vitePort/@vite/client" -UseBasicParsing -TimeoutSec 5
-            return ($page.StatusCode -eq 200 -and $page.Content -match 'data-page' -and $vite.StatusCode -eq 200)
+            $page = Invoke-WebRequest -Uri ("http://127.0.0.1:$port") -UseBasicParsing -TimeoutSec 2
+            if ($page.StatusCode -ne 200 -or $page.Content -notmatch 'data-page') { return $false }
+            if ($page.Content -match '/assets/') { return $true }
+
+            # Accept a development server that was already started before this launcher update.
+            $vite = Invoke-WebRequest -Uri "http://127.0.0.1:$vitePort/@vite/client" -UseBasicParsing -TimeoutSec 2
+            return ($vite.StatusCode -eq 200)
         } catch { return $false }
     }
     if (!(IsReady)) {
+        if (!(Test-Path -LiteralPath (Join-Path $project 'build/server.js')) -or !(Test-Path -LiteralPath (Join-Path $project 'dist/views/inertia.html'))) {
+            throw 'File build aplikasi belum tersedia. Jalankan npm run build sekali, lalu buka SST Bengkel lagi.'
+        }
         $candidates = @()
         $nvmDir = Join-Path $env:LOCALAPPDATA 'nvm'
         if (Test-Path -LiteralPath $nvmDir) {
@@ -44,7 +51,7 @@ try {
         if (!$nodePath) { throw 'Node.js 22 belum ditemukan. Pasang Node.js 22 LTS terlebih dahulu.' }
         $env:Path = (Split-Path $nodePath -Parent) + ';' + $env:Path
         $runner = Join-Path $PSScriptRoot 'run.cjs'
-        Log "Starting local server using $nodePath"
+        Log "Starting compiled local server using $nodePath"
         $serverProcess = Start-Process -FilePath $nodePath -ArgumentList ('"{0}"' -f $runner) -WorkingDirectory $project -WindowStyle Hidden -RedirectStandardOutput (Join-Path $logDir 'server.log') -RedirectStandardError (Join-Path $logDir 'server-error.log') -PassThru
         Log "Server launcher PID: $($serverProcess.Id)"
         $deadline = [DateTime]::UtcNow.AddSeconds(90)
@@ -55,7 +62,7 @@ try {
             Start-Sleep -Milliseconds 500
         }
     }
-    Log "Server and frontend ready: $url"
+    Log "Server ready: $url"
     $browsers = @(
         (Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'),
         (Join-Path ${env:ProgramFiles(x86)} 'Microsoft/Edge/Application/msedge.exe'),

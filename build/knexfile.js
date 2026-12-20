@@ -6,14 +6,26 @@ const config = {
         connection: {
             filename: "./dev.sqlite3"
         },
-        useNullAsDefault: true
+        useNullAsDefault: true,
+        pool: {
+            afterCreate: (conn, cb) => {
+                conn.pragma('foreign_keys = ON');
+                cb();
+            }
+        }
     },
     production: {
         client: "better-sqlite3",
         connection: {
-            filename: "./production.sqlite3"
+            filename: process.env.SST_DATABASE_PATH || "./production.sqlite3"
         },
-        useNullAsDefault: true
+        useNullAsDefault: true,
+        pool: {
+            afterCreate: (conn, cb) => {
+                conn.pragma('foreign_keys = ON');
+                cb();
+            }
+        }
     },
 };
 exports.default = config;

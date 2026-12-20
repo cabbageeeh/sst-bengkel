@@ -42,6 +42,9 @@ export const serverReady = webserver
    .listen(PORT, process.env.SST_DESKTOP === '1' ? '127.0.0.1' : '0.0.0.0')
    .then(() => {
       console.log(`Server is running at http://localhost:${PORT}`);
+      if (process.env.SST_NOTIFY_READY === '1') {
+         console.log(`SST_READY:http://127.0.0.1:${PORT}`);
+      }
    })
    .catch((err: any) => {
       console.error('Server gagal dimulai:', err);

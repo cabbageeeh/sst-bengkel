@@ -1,36 +1,47 @@
 # Membuka SST Bengkel di Windows
 
-Untuk laptop tanpa Node.js, gunakan installer mandiri yang dijelaskan di [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md). Bagian berikut menjelaskan launcher pengembangan di folder proyek.
+Untuk laptop tanpa Node.js (atau instalasi mandiri yang paling cepat), gunakan installer di `release/SST-Bengkel-Setup-1.2.0-x64.exe` yang dijelaskan di [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md).
 
-Klik dua kali `SST Bengkel.exe` di folder proyek. Server lokal akan dinyalakan otomatis jika belum berjalan, kemudian aplikasi dibuka dalam jendela Chrome atau Edge tanpa kolom alamat.
+## Launcher lokal di folder proyek
 
-Ini adalah launcher lokal untuk instalasi proyek saat ini, bukan installer mandiri. Laptop masih membutuhkan Node.js 22, dependensi proyek, dan file `.env`. Launcher menjalankan server dan Vite secara langsung; pengguna tidak perlu mengetik `npm run dev`. Instalasi Node.js 22 melalui NVM juga didukung. Jangan pindahkan EXE sendirian; buat shortcut ke EXE jika ingin membukanya dari desktop.
+Klik dua kali `SST Bengkel.exe` di folder proyek. Launcher native Windows akan:
+- Langsung menampilkan splash screen saat server lokal belum menyala.
+- Menyalakan server backend hasil bundle (`build/server.bundle.cjs`) secara langsung tanpa PowerShell dan tanpa proses Node ganda.
+- Membuka aplikasi pada jendela Chrome atau Edge tanpa kolom alamat (`--app=`).
 
-Data tetap menggunakan database proyek saat ini. Launcher tidak menyalin atau mengganti database. Server tetap berjalan setelah jendela ditutup, sehingga aplikasi cepat dibuka kembali. Log startup tersimpan dalam `tmp/desktop`.
-
-Untuk membangun ulang EXE:
+Data tetap menggunakan database proyek saat ini (`dev.sqlite3`). Setelah mengubah kode sumber, perbarui bundle dengan:
 
 ```powershell
-& 'C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe' /nologo /target:winexe /reference:System.Windows.Forms.dll '/win32icon:public\images\sst-bengkel.ico' '/out:SST Bengkel.exe' '.\desktop\Launcher.cs'
+npm run desktop:bundle
 ```
 
-Shortcut `SST Bengkel.lnk` sudah dibuat di Desktop Windows pada laptop ini. Pengujian 28 November 2026 berhasil dari kondisi server mati: EXE menyalakan server dan frontend lalu membuka halaman Ringkasan dengan data bengkel.
+Untuk membangun ulang `SST Bengkel.exe` lokal:
 
-## Membangun installer mandiri
+```powershell
+& 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe' /nologo /platform:x64 /optimize+ /target:winexe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll '/win32icon:public\images\sst-bengkel.ico' '/out:SST Bengkel.exe' '.\desktop\SstDesktopApp.cs'
+```
 
-Pasang dependensi proyek dan Inno Setup 6.4.3 pada mesin pembuat. Jalankan dengan Node.js 22:
+Opsi baris perintah pada `SST Bengkel.exe`:
+- `--prewarm` — menyalakan server diam-diam di background tanpa membuka jendela.
+- `--stop` — menghentikan server lokal yang sedang berjalan.
+
+## Membangun installer mandiri (v1.2.0)
+
+Pasang dependensi proyek dan Inno Setup 6.4.3 pada mesin pembuat, lalu jalankan dengan Node.js 22:
+
+```powershell
+npm run desktop:build
+```
+
+Atau secara eksplisit:
 
 ```powershell
 node desktop/build-installer.cjs --node-root 'C:\path\node22' --iscc 'C:\path\Inno Setup 6\ISCC.exe'
 ```
 
-Installer dan checksum dibuat di `release/` (tidak masuk Git). Builder menggunakan dependensi produksi yang sudah terpasang, sehingga modul native better-sqlite3 dan uWebSockets.js harus cocok dengan Node.js 22 Windows x64. Builder memeriksa kedua modul tersebut sebelum membuat installer.
+Installer dan checksum SHA-256 dibuat di `release/` (tidak masuk Git). Backend dibundel dengan `esbuild` menjadi satu file utama (`app/server.bundle.cjs`) + modul PDF lazy-load (`app/pdf-service.bundle.cjs`) + migrasi terpisah (`app/migrations.bundle.cjs`), sehingga payload hanya membawa 2 modul native (`better-sqlite3` dan `uWebSockets.js`) alih-alih ribuan file `node_modules`.
 
-Hasil build menyertakan runtime Node.js dan lisensinya, kode backend JavaScript, aset frontend hasil build, migrasi database, serta launcher Windows. Database proyek, `.env`, log, dan data pelanggan tidak dimasukkan. Compiler Inno Setup 6.4.3: https://github.com/jrsoftware/issrc/releases/tag/is-6_4_3
-
-Ikon Windows berasal dari logo SST Bengkel di `public/images/sst-bengkel-logo.png`. Untuk membuat ulang file ICO ukuran 16–256 piksel, jalankan `powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build-icon.ps1`. Ikon ditanam dalam EXE, installer, dan shortcut Desktop/Start Menu.
-
-Pengujian paket (membuat data uji terisolasi di `tmp/`):
+## Pengujian paket (data uji terisolasi di `tmp/`)
 
 ```powershell
 & '.\tmp\installer-build\payload\runtime\node.exe' tests/desktop-package.cjs

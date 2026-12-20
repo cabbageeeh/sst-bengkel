@@ -5,8 +5,9 @@
   "main": "server.ts",
   "scripts": {
     "dev": "concurrently \"vite\" \"nodemon --legacy-watch\"",
+    "desktop:bundle": "vite build && node desktop/bundle-server.cjs",
     "desktop:build": "node desktop/build-installer.cjs",
-    "build": "rm -rf build && vite build && tsc && cp -rf dist build && cp -rf public build "
+    "build": "rm -rf build && vite build && tsc && node desktop/bundle-server.cjs && cp -rf dist build && cp -rf public build "
   },
   "author": "Maulana Shalihin",
   "license": "ISC",

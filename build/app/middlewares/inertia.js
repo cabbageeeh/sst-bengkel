@@ -4,6 +4,13 @@ const View_1 = require("../services/View");
 let pkg = { version: "1.0.0" };
 const inertia = () => {
     return (req, res, next) => {
+        const redirect = res.redirect.bind(res);
+        res.redirect = (url) => {
+            if (req.header('X-Inertia')) {
+                return res.status(409).header('X-Inertia-Location', url).send('');
+            }
+            return redirect(url);
+        };
         res.inertia = async (component, inertiaProps = {}, viewProps = {}) => {
             const url = `//${req.get("host")}${req.originalUrl}`;
             let props = { user: req.user || {}, ...inertiaProps, ...viewProps, error: null };

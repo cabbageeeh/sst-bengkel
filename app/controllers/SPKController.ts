@@ -1,7 +1,15 @@
 import { Response, Request } from "../../type";
 import DB from "../services/DB";
-import PdfService from "../services/PdfService";
 import { v4 as uuidv4 } from 'uuid';
+
+let cachedPdfService: typeof import("../services/PdfService").default | null = null;
+function getPdfService() {
+    if (!cachedPdfService) {
+        const mod = require("../services/PdfService");
+        cachedPdfService = mod.default || mod;
+    }
+    return cachedPdfService!;
+}
 
 /**
  * Convert time string (HH:MM) to timestamp of today
@@ -610,7 +618,7 @@ class SPKController {
             };
 
             // Generate the paginated A4 work order from current SPK data.
-            const pdfBuffer = await PdfService.generateSpkPdf(spkWithItems);
+            const pdfBuffer = await getPdfService().generateSpkPdf(spkWithItems);
             
             // Keep the PDF viewable in the browser; printing must not force a download.
             response.setHeader('Content-Type', 'application/pdf');

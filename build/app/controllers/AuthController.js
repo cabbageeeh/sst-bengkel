@@ -86,6 +86,7 @@ class AuthController {
                 .update({
                 password: await Authenticate_1.default.hash(data.new_password),
             });
+            return response.json({ message: 'Password berhasil diperbarui' });
         }
         else {
             return response

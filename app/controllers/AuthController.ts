@@ -1,11 +1,19 @@
- import DB from "../services/DB";
+import DB from "../services/DB";
 import Authenticate from "../services/Authenticate";
 import { redirectParamsURL } from "../services/GoogleAuth";
-import axios from "axios"; 
 import dayjs from "dayjs";
-import Mailer from "../services/Mailer";
-import { Response, Request } from "../../type"; 
+import { Response, Request } from "../../type";
 import { randomUUID } from "crypto";
+
+function getMailer() {
+   const mod = require("../services/Mailer");
+   return mod.default || mod;
+}
+
+function getAxios() {
+   const mod = require("axios");
+   return mod.default || mod;
+}
 
 class AuthController {
    public async registerPage(request : Request, response: Response) {
@@ -190,7 +198,7 @@ class AuthController {
       });
 
       try {
-         await Mailer.sendMail({
+         await getMailer().sendMail({
             from: process.env.USER_MAILER,
             to: email,
             subject: "Reset Password",
@@ -207,7 +215,7 @@ class AuthController {
 
       try {
          if (user.phone)
-            await axios.post("https://api.dripsender.id/send", {
+            await getAxios().post("https://api.dripsender.id/send", {
                api_key: "DRIPSENDER_API_KEY",
                phone: user.phone,
                text: `You have requested a password reset. If this was you, please click the following link:
@@ -239,7 +247,7 @@ This link will expire in 24 hours.
    public async googleCallback(request : Request, response: Response) {
       const { code } = request.query;
 
-      const { data } = await axios({
+      const { data } = await getAxios()({
          url: `https://oauth2.googleapis.com/token`,
          method: "post",
          data: {
@@ -251,7 +259,7 @@ This link will expire in 24 hours.
          },
       });
 
-      const result = await axios({
+      const result = await getAxios()({
          url: "https://www.googleapis.com/oauth2/v2/userinfo",
          method: "get",
          headers: {
@@ -358,7 +366,7 @@ This link will expire in 24 hours.
       });
 
       try {
-         await Mailer.sendMail({
+         await getMailer().sendMail({
             from: process.env.USER_MAILER,
             to: request.user.email,
             subject: "Verifikasi Akun",
